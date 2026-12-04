@@ -1,24 +1,26 @@
-# Desafio Sprint 3 — API REST de Gestão de Produtos (ASP.NET Core)
+# Desafio Sprint 3 — API REST do Sistema Bancário (ASP.NET Core)
 
-API REST em ASP.NET Core (.NET 10) com banco SQL Server via Entity Framework Core, autenticação JWT, autorização por perfil, documentação com Swagger e uma interface web em Bootstrap que consome todos os endpoints.
+Continuação do Sistema Bancário da Sprint 1, agora como uma API REST em ASP.NET Core (.NET 10), com banco SQL Server via Entity Framework Core, autenticação JWT, autorização por perfil, documentação com Swagger e uma interface web em Bootstrap que consome a API.
 
 ## Problema escolhido
 
-**Sistema de Gestão de Produtos.** Uma loja precisa cadastrar seus produtos separados por categoria. Qualquer usuário logado pode consultar, mas só o **Administrador** pode cadastrar, alterar e excluir.
+Um banco precisa gerenciar as contas dos seus clientes. Toda conta tem número, titular, tipo e saldo:
 
-- **Categoria:** nome e descrição; uma categoria tem vários produtos.
-- **Produto:** nome, descrição, preço, estoque, situação (ativo/inativo) e categoria.
-- **Usuário:** nome, e-mail, senha (guardada como hash) e perfil (`Administrador` ou `Comum`).
+- **Conta Corrente**
+- **Conta Poupança**
+- **Conta Empresarial:** a única que tem limite de empréstimo.
+
+Qualquer usuário logado pode consultar as contas, mas só o **Gerente** (perfil Administrador) pode abrir, alterar e encerrar.
 
 ## Como rodar
 
 **Pré-requisitos:** Visual Studio 2022 (ou VS Code) com o SDK do .NET 10 e o SQL Server LocalDB (vem junto com o Visual Studio).
 
-1. Abra o arquivo `GestaoDeProdutos.sln` no Visual Studio.
+1. Abra o arquivo `SistemaBancarioApi.sln` no Visual Studio.
 2. Aperte **F5**. Ou rode pelo terminal:
 
 ```
-cd GestaoDeProdutos
+cd SistemaBancarioApi
 dotnet run
 ```
 
@@ -26,7 +28,7 @@ dotnet run
    - Interface web: http://localhost:5080
    - Swagger: http://localhost:5080/swagger
 
-Na primeira execução, a API aplica as migrations sozinha (cria o banco `GestaoDeProdutosDb`) e cadastra os dados iniciais. Se preferir aplicar as migrations na mão:
+Na primeira execução, a API aplica as migrations sozinha (cria o banco `SistemaBancarioDb`) e cadastra os dados iniciais: os dois usuários abaixo e as mesmas contas da Sprint 1 (Ana Souza, Bruno Lima e Padaria Pão Quente). Se preferir aplicar as migrations na mão:
 
 ```
 dotnet ef database update
@@ -38,16 +40,16 @@ Para usar outro SQL Server, troque a `ConexaoPadrao` no `appsettings.json`.
 
 ### Usuários de teste
 
-| Perfil | E-mail | Senha |
-|---|---|---|
-| Administrador | admin@produtos.com | Admin123 |
-| Comum (só consulta) | usuario@produtos.com | Usuario123 |
+| Usuário | Perfil | E-mail | Senha |
+|---|---|---|---|
+| Gerente | Administrador | admin@banco.com | Admin123 |
+| Atendente | Comum (só consulta) | usuario@banco.com | Usuario123 |
 
 ## Estrutura do projeto (Ação 1)
 
 ```
-GestaoDeProdutos/
-├── Controllers/        recebem as requisições HTTP e devolvem as respostas
+SistemaBancarioApi/
+├── Controllers/        ContasController (CRUD) e AuthController (token)
 ├── DTOs/               dados que entram e saem da API (com as validações)
 ├── Services/           regras de negócio
 │   └── Interfaces/
@@ -72,38 +74,46 @@ Interface web / Swagger
    (HTTP)          (regras)       (consultas)      (EF Core)
 ```
 
-Cada camada só conhece a **interface** da camada de baixo (`IProdutoService`, `IProdutoRepository`...). As implementações são entregues pela injeção de dependência no `Program.cs` (`AddScoped`).
+Cada camada só conhece a **interface** da camada de baixo (`IContaService`, `IContaRepository`...). As implementações são entregues pela injeção de dependência no `Program.cs` (`AddScoped`).
 
-## Entidades e relacionamentos (Ação 2, Passo 4)
-
-```
-Categoria 1 ────── N Produto        (Produto.CategoriaId → Categoria.Id)
-Usuario                              (tabela independente, usada no login)
-```
+## Entidades (Ação 2, Passo 4)
 
 | Tabela | Colunas | Regras no banco |
 |---|---|---|
-| Categorias | Id, Nome, Descricao | Nome único, até 100 caracteres |
-| Produtos | Id, Nome, Descricao, Preco, QuantidadeEmEstoque, Ativo, DataDeCadastro, CategoriaId | Preço `decimal(18,2)`; FK com `Restrict` (não apaga categoria com produtos) |
-| Usuarios | Id, Nome, Email, SenhaHash, Perfil, DataDeCadastro | E-mail único |
+| Contas | Id, NumeroConta, Titular, Tipo, Saldo, LimiteDeEmprestimo, DataDeAbertura | NumeroConta único; Saldo e Limite em `decimal(18,2)` |
+| Usuarios | Id, Nome, Email, SenhaHash, Perfil, DataDeCadastro | E-mail único; a senha fica só como hash |
 
 ## Endpoints (Ação 2, Passo 5)
 
+O Swagger mostra um controller, o **Contas**, com os quatro verbos do CRUD:
+
 | Verbo | Rota | Acesso | Sucesso |
 |---|---|---|---|
-| POST | `/api/auth/login` | público | 200 + token |
-| POST | `/api/auth/registrar` | público | 201 |
-| GET | `/api/auth/eu` | logado | 200 |
-| GET | `/api/produtos?busca=&categoriaId=` | logado | 200 |
-| GET | `/api/produtos/{id}` | logado | 200 |
-| POST | `/api/produtos` | Administrador | 201 |
-| PUT | `/api/produtos/{id}` | Administrador | 200 |
-| DELETE | `/api/produtos/{id}` | Administrador | 204 |
-| GET | `/api/categorias` | logado | 200 |
-| GET | `/api/categorias/{id}` | logado | 200 |
-| POST | `/api/categorias` | Administrador | 201 |
-| PUT | `/api/categorias/{id}` | Administrador | 200 |
-| DELETE | `/api/categorias/{id}` | Administrador | 204 |
+| GET | `/api/contas?busca=&tipo=` | logado | 200 |
+| POST | `/api/contas` | Administrador | 201 |
+| PUT | `/api/contas/{id}` | Administrador | 200 |
+| DELETE | `/api/contas/{id}` | Administrador | 204 |
+
+Exemplo de corpo do POST e do PUT:
+
+```json
+{
+  "titular": "Padaria Pão Quente",
+  "tipo": "Empresarial",
+  "saldo": 8000,
+  "limiteDeEmprestimo": 20000
+}
+```
+
+O login fica no `AuthController` (`POST /api/auth/token`), que não aparece na lista do Swagger: ele é chamado pelo botão **Authorize** e pela tela de login da interface web.
+
+## Regras de negócio (Ação 2, Passo 6)
+
+- O número da conta é gerado pela API: a primeira é **1001** e as próximas seguem a sequência (igual à Sprint 1).
+- O tipo precisa ser `Corrente`, `Poupança` ou `Empresarial`.
+- O saldo não pode ser negativo.
+- **Só a conta empresarial tem limite de empréstimo:** ela precisa de um limite maior que zero, e as outras precisam ficar com limite zero.
+- **Só é possível encerrar (DELETE) uma conta com saldo zerado**, porque o banco não pode apagar o dinheiro do cliente.
 
 ## Validações, erros e padronização (Ação 2, Passos 6 e 7)
 
@@ -114,76 +124,75 @@ Toda resposta segue o mesmo formato (`RespostaApi<T>`):
   "sucesso": false,
   "mensagem": "Os dados enviados são inválidos.",
   "dados": null,
-  "erros": ["O nome do produto é obrigatório."]
+  "erros": ["Tipo de conta inválido. Use: Corrente, Poupança, Empresarial."]
 }
 ```
 
 | Situação | Código HTTP | Quem trata |
 |---|---|---|
-| DTO com dados inválidos | 400 Bad Request | `InvalidModelStateResponseFactory` (Program.cs) |
+| DTO com dados inválidos ou JSON mal formatado | 400 Bad Request | `InvalidModelStateResponseFactory` (Program.cs) |
+| Limite fora da regra | 400 Bad Request | `ArgumentException` no `ContaService` |
 | Sem token, token inválido ou expirado | 401 Unauthorized | evento `OnChallenge` do JWT |
 | E-mail ou senha errados | 401 Unauthorized | `CredenciaisInvalidasException` |
 | Perfil sem permissão | 403 Forbidden | evento `OnForbidden` do JWT |
-| Item não existe | 404 Not Found | `RecursoNaoEncontradoException` |
-| Nome/e-mail repetido, categoria com produtos | 409 Conflict | `RegraDeNegocioException` |
+| Conta não existe | 404 Not Found | `RecursoNaoEncontradoException` |
+| Encerrar conta com saldo | 409 Conflict | `RegraDeNegocioException` |
 | Erro inesperado | 500 Internal Server Error | `TratamentoDeErrosMiddleware` |
 
 **Validações customizadas** (pasta `Validations`):
-- `[CasasDecimais(2)]`: o preço não pode ter mais de 2 casas decimais.
-- `[SenhaForte]`: a senha precisa ter pelo menos uma letra e um número.
+- `[TipoDeConta]`: só aceita Corrente, Poupança ou Empresarial.
+- `[CasasDecimais(2)]`: saldo e limite não podem ter mais de 2 casas decimais.
 
 ## Segurança (Ação 3, Passos 8 e 9)
 
-- O login (`POST /api/auth/login`) confere a senha com o `PasswordHasher` e devolve um **token JWT** assinado com HMAC SHA-256, válido por 2 horas.
+- O login confere a senha com o `PasswordHasher` e devolve um **token JWT** assinado com HMAC SHA-256, válido por 2 horas.
 - O token carrega o Id, o nome, o e-mail e o **perfil** do usuário.
-- `[Authorize]` nos controllers exige login em todas as rotas de produtos e categorias.
-- `[Authorize(Roles = Perfis.Administrador)]` libera POST, PUT e DELETE só para o Administrador.
-- Quem se cadastra pela tela entra sempre como `Comum`.
+- `[Authorize]` no `ContasController` exige login em todas as rotas.
+- `[Authorize(Roles = Perfis.Administrador)]` libera POST, PUT e DELETE só para o Gerente.
 
 ## Swagger (Ação 3, Passos 10 e 11)
 
-A documentação fica em http://localhost:5080/swagger. Os comentários `///` dos controllers aparecem como descrição de cada endpoint e de cada código de resposta.
+A documentação fica em http://localhost:5080/swagger. Os comentários `///` do controller aparecem como descrição de cada endpoint e de cada código de resposta.
 
-Para testar as rotas protegidas:
-1. Execute `POST /api/auth/login` com um dos usuários de teste.
-2. Copie o valor de `dados.token`.
-3. Clique em **Authorize**, cole o token e confirme.
+Para testar:
+1. Clique no botão verde **Authorize**.
+2. Em `username` coloque `admin@banco.com` e em `password` coloque `Admin123` (deixe `client_id` e `client_secret` em branco).
+3. Clique em **Authorize**. O Swagger busca o token sozinho e os cadeados dos endpoints ficam fechados.
+4. Use **Try it out** em cada endpoint.
+
+Para testar o 403, clique em **Logout** e entre com `usuario@banco.com` / `Usuario123`.
 
 ## Interface web (Ação 4)
 
 Fica na pasta `wwwroot` e é servida pela própria API (não precisa de CORS).
 
-- **index.html:** login e criação de conta.
-- **produtos.html:** tabela dinâmica com busca por nome e filtro por categoria, formulário (modal) de cadastro e edição e confirmação de exclusão.
-- **categorias.html:** CRUD de categorias.
+- **index.html:** tela de login.
+- **contas.html:** cartões de resumo (quantidade e saldo total), tabela dinâmica com busca por titular/número e filtro por tipo, formulário (modal) de abertura e edição e confirmação de encerramento. O campo de limite só aparece para conta empresarial.
 - **js/api.js:** função `requisicao` que chama a API com `fetch`, manda o token e trata os erros; atalhos `api.get`, `api.post`, `api.put` e `api.delete`.
 - Feita com **Bootstrap 5**: navbar que vira menu no celular, tabela responsiva (colunas menos importantes somem em telas pequenas) e modal em tela cheia no celular.
-- O usuário Comum não vê os botões de cadastrar, editar e excluir.
+- O Atendente (perfil Comum) não vê os botões de abrir, editar e encerrar.
 
 ## Testes realizados no Swagger (Ação 3, Passo 11)
 
 | Teste | Resultado esperado | Resultado |
 |---|---|---|
-| Login com senha errada | 401 "E-mail ou senha inválidos." | ok |
-| Login com e-mail "abc" | 400 "Informe um e-mail válido." | ok |
-| Registrar com senha "abcdef" | 400 "A senha precisa ter pelo menos uma letra e um número." | ok |
-| Registrar usuário novo | 201, perfil Comum | ok |
-| Registrar e-mail repetido | 409 "Este e-mail já está cadastrado." | ok |
-| GET /api/produtos sem token | 401 | ok |
-| GET /api/produtos com token inválido | 401 | ok |
-| GET /api/produtos com usuário Comum | 200 com a lista | ok |
-| GET /api/produtos?busca=Note | 200 só com o notebook | ok |
-| GET /api/produtos/999 | 404 "O produto 999 não foi encontrado." | ok |
-| POST produto com usuário Comum | 403 | ok |
-| POST produto com nome vazio, preço 10,999 e estoque -1 | 400 com a lista de erros | ok |
-| POST produto com categoria 99 | 404 "A categoria 99 não foi encontrada." | ok |
-| POST produto válido | 201 com cabeçalho Location | ok |
-| POST produto com nome repetido | 409 | ok |
-| PUT produto trocando de categoria | 200 com a categoria nova | ok |
-| DELETE produto | 204; buscar de novo dá 404 | ok |
-| POST categoria repetida | 409 | ok |
-| DELETE categoria que tem produtos | 409 "Não é possível excluir uma categoria que ainda possui produtos." | ok |
-| DELETE categoria com usuário Comum | 403 | ok |
+| Authorize com senha errada | 401 "E-mail ou senha inválidos." | ok |
+| Authorize com admin@banco.com | token gerado, cadeados fechados | ok |
+| GET sem Authorize | 401 | ok |
+| GET com o Atendente | 200 com as 3 contas | ok |
+| GET com busca=Ana | 200 só com a conta 1001 | ok |
+| GET com busca=1003 | 200 só com a Padaria Pão Quente | ok |
+| GET com tipo=Poupança | 200 só com a conta 1002 | ok |
+| POST com o Atendente | 403 | ok |
+| POST com titular vazio, tipo "Salário" e saldo -5 | 400 com a lista de erros | ok |
+| POST de conta corrente com limite 500 | 400 "Empréstimo só está disponível para conta empresarial..." | ok |
+| POST de conta empresarial sem limite | 400 "O limite de empréstimo precisa ser maior que zero..." | ok |
+| POST de conta corrente válida | 201, conta 1004 | ok |
+| PUT transformando a conta 1004 em empresarial | 200 | ok |
+| PUT na conta de Id 999 | 404 "A conta de Id 999 não foi encontrada!" | ok |
+| DELETE da conta 1001 (saldo R$ 1.500,00) | 409 "Não é possível encerrar a conta 1001..." | ok |
+| DELETE com o Atendente | 403 | ok |
+| DELETE de conta com saldo zero | 204; repetir dá 404 | ok |
 | Enviar JSON mal formatado | 400 "O corpo da requisição não é um JSON válido..." | ok |
 
 ## Referências
@@ -198,4 +207,4 @@ MICROSOFT. **Validação de modelo no ASP.NET Core MVC**. Disponível em: https:
 
 BOOTSTRAP. **Bootstrap 5.3 Documentation**. Disponível em: https://getbootstrap.com/docs/5.3/. Acesso em: 4 dez. 2026.
 
-SWAGGER. **Swashbuckle.AspNetCore**. Disponível em: https://github.com/domaindrivendev/Swashbuckle.AspNetCore. Acesso em: 4 dez. 2026.
+SWAGGER. **OAuth 2.0 (Password flow)**. Disponível em: https://swagger.io/docs/specification/v3_0/authentication/oauth2/. Acesso em: 4 dez. 2026.

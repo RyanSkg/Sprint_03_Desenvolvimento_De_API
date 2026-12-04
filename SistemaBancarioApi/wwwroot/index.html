@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Login - Sistema Bancário</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="css/estilo.css" rel="stylesheet">
+</head>
+<body>
+    <!-- Tela de login, centralizada na página. -->
+    <main class="container tela-login d-flex align-items-center justify-content-center py-4">
+        <div class="card shadow w-100" style="max-width: 420px;">
+            <div class="card-body p-4">
+                <h1 class="h4 text-center mb-1"><i class="bi bi-bank text-primary"></i> Sistema Bancário</h1>
+                <p class="text-center text-muted small mb-4">Desafio Sprint 3 - API REST com ASP.NET Core</p>
+
+                <!-- Lugar onde aparecem as mensagens de erro. -->
+                <div id="alerta"></div>
+
+                <!-- Formulário de login. -->
+                <form id="form-login" novalidate>
+                    <div class="mb-3">
+                        <label for="login-email" class="form-label">E-mail</label>
+                        <input type="email" class="form-control" id="login-email" required placeholder="admin@banco.com">
+                        <div class="invalid-feedback">Informe um e-mail válido.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="login-senha" class="form-label">Senha</label>
+                        <input type="password" class="form-control" id="login-senha" required>
+                        <div class="invalid-feedback">Informe a senha.</div>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100" id="botao-login">Entrar</button>
+                </form>
+
+                <div class="small text-muted mt-3 border-top pt-3">
+                    <strong>Usuários de teste:</strong><br>
+                    Gerente (Administrador): admin@banco.com / Admin123<br>
+                    Atendente (só consulta): usuario@banco.com / Usuario123
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/login.js"></script>
+</body>
+</html>
