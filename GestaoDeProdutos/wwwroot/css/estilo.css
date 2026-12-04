@@ -1,0 +1,35 @@
+/* Fundo cinza claro em todas as páginas. */
+body {
+    background-color: #f4f6f9;
+    min-height: 100vh;
+}
+
+/* Tela de login centralizada. */
+.tela-login {
+    min-height: 100vh;
+}
+
+/* Cartões com cantos mais arredondados. */
+.card {
+    border: none;
+    border-radius: 0.75rem;
+}
+
+/* Cabeçalho da tabela com fundo suave. */
+.table thead th {
+    background-color: #e9eef6;
+    white-space: nowrap;
+}
+
+/* Coluna de ações sem quebrar linha. */
+.coluna-acoes {
+    white-space: nowrap;
+    width: 1%;
+}
+
+/* Em telas pequenas, os botões do topo ocupam a largura toda. */
+@media (max-width: 575.98px) {
+    .cabecalho-pagina .btn {
+        width: 100%;
+    }
+}
