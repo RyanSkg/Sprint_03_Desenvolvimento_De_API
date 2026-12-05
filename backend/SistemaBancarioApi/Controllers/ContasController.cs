@@ -1,5 +1,11 @@
+// Importa Convert.
+using System;
+
 // Importa List.
 using System.Collections.Generic;
+
+// Importa ClaimTypes, usado para ler o Id do usuário de dentro do token.
+using System.Security.Claims;
 
 // Importa Task, usado nos métodos assíncronos.
 using System.Threading.Tasks;
@@ -48,7 +54,7 @@ public class ContasController : ControllerBase
         return Ok(RespostaApi<List<ContaResponseDto>>.Ok(contas, $"{contas.Count} conta(s) encontrada(s)."));
     }
 
-    /// <summary>Abre uma conta nova (somente Administrador). O número da conta é gerado pela API.</summary>
+    /// <summary>Abre uma conta nova (somente Administrador). O número da conta é gerado pela API e o gerente responsável é o usuário logado.</summary>
     /// <response code="201">Conta aberta.</response>
     /// <response code="400">Dados inválidos (tipo errado, saldo negativo, limite fora da regra...).</response>
     /// <response code="401">Token ausente, inválido ou expirado.</response>
@@ -61,8 +67,11 @@ public class ContasController : ControllerBase
     [ProducesResponseType(typeof(RespostaApi<object>), StatusCodes.Status403Forbidden)]
     public async Task<ActionResult<RespostaApi<ContaResponseDto>>> Abrir(ContaRequestDto dto)
     {
+        // Lê o Id do usuário logado, que vem dentro do token, para ser o gerente responsável.
+        int gerenteId = Convert.ToInt32(User.FindFirst(ClaimTypes.NameIdentifier)?.Value);
+
         // Abre a conta.
-        ContaResponseDto conta = await contaService.AbrirAsync(dto);
+        ContaResponseDto conta = await contaService.AbrirAsync(dto, gerenteId);
 
         // Devolve 201 Created com a conta nova.
         return StatusCode(StatusCodes.Status201Created, RespostaApi<ContaResponseDto>.Ok(conta, $"Conta {conta.NumeroConta} aberta com sucesso."));

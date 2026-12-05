@@ -24,4 +24,10 @@ public class ContaResponseDto
 
     // Data e hora da abertura.
     public DateTime DataDeAbertura { get; set; }
+
+    // Id do gerente responsável pela conta.
+    public int GerenteId { get; set; }
+
+    // Nome do gerente responsável, para o front-end não precisar buscar o usuário separado.
+    public string GerenteNome { get; set; } = string.Empty;
 }

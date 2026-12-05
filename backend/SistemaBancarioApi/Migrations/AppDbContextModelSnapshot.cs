@@ -32,6 +32,9 @@ namespace SistemaBancarioApi.Migrations
                     b.Property<DateTime>("DataDeAbertura")
                         .HasColumnType("datetime2");
 
+                    b.Property<int>("GerenteId")
+                        .HasColumnType("int");
+
                     b.Property<decimal>("LimiteDeEmprestimo")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
@@ -54,6 +57,8 @@ namespace SistemaBancarioApi.Migrations
                         .HasColumnType("nvarchar(100)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("GerenteId");
 
                     b.HasIndex("NumeroConta")
                         .IsUnique();
@@ -97,6 +102,22 @@ namespace SistemaBancarioApi.Migrations
                         .IsUnique();
 
                     b.ToTable("Usuarios", (string)null);
+                });
+
+            modelBuilder.Entity("Conta", b =>
+                {
+                    b.HasOne("Usuario", "Gerente")
+                        .WithMany("Contas")
+                        .HasForeignKey("GerenteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Gerente");
+                });
+
+            modelBuilder.Entity("Usuario", b =>
+                {
+                    b.Navigation("Contas");
                 });
 #pragma warning restore 612, 618
         }

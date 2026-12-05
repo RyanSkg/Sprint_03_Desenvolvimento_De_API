@@ -6,4 +6,7 @@ public interface IUsuarioRepository
 {
     // Busca um usuário pelo e-mail; devolve null se não existir.
     Task<Usuario?> BuscarPorEmailAsync(string email);
+
+    // Busca um usuário pelo Id; devolve null se não existir.
+    Task<Usuario?> BuscarPorIdAsync(int id);
 }

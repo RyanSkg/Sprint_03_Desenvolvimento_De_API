@@ -23,4 +23,11 @@ public class UsuarioRepository : IUsuarioRepository
         // Devolve o primeiro usuário com o e-mail informado, ou null.
         return await contexto.Usuarios.FirstOrDefaultAsync(usuario => usuario.Email == email);
     }
+
+    // Busca um usuário pelo Id.
+    public async Task<Usuario?> BuscarPorIdAsync(int id)
+    {
+        // Devolve o primeiro usuário com o Id informado, ou null.
+        return await contexto.Usuarios.FirstOrDefaultAsync(usuario => usuario.Id == id);
+    }
 }

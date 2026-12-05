@@ -24,4 +24,10 @@ public class Conta
 
     // Guarda a data e hora em que a conta foi aberta.
     public DateTime DataDeAbertura { get; set; }
+
+    // Guarda o Id do gerente responsável pela conta (chave estrangeira para a tabela Usuarios).
+    public int GerenteId { get; set; }
+
+    // Guarda o gerente responsável pela conta (propriedade de navegação do EF Core).
+    public Usuario? Gerente { get; set; }
 }

@@ -10,8 +10,8 @@ public interface IContaService
     // Lista as contas, podendo filtrar por titular/número e por tipo.
     Task<List<ContaResponseDto>> ListarAsync(string? busca, string? tipo);
 
-    // Abre uma conta nova.
-    Task<ContaResponseDto> AbrirAsync(ContaRequestDto dto);
+    // Abre uma conta nova, tendo como gerente responsável o usuário informado.
+    Task<ContaResponseDto> AbrirAsync(ContaRequestDto dto, int gerenteId);
 
     // Altera uma conta.
     Task<ContaResponseDto> AtualizarAsync(int id, ContaRequestDto dto);

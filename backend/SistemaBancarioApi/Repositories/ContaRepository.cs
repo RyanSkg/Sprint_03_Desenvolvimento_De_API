@@ -7,7 +7,7 @@ using System.Linq;
 // Importa Task, usado nos métodos assíncronos.
 using System.Threading.Tasks;
 
-// Importa ToListAsync, FirstOrDefaultAsync e MaxAsync do Entity Framework Core.
+// Importa Include, ToListAsync, FirstOrDefaultAsync e MaxAsync do Entity Framework Core.
 using Microsoft.EntityFrameworkCore;
 
 // Implementa o acesso ao banco para contas usando o Entity Framework Core.
@@ -26,8 +26,8 @@ public class ContaRepository : IContaRepository
     // Busca as contas, podendo filtrar por titular/número e por tipo.
     public async Task<List<Conta>> ListarAsync(string? busca, string? tipo)
     {
-        // Começa a consulta com todas as contas.
-        IQueryable<Conta> consulta = contexto.Contas;
+        // Começa a consulta com todas as contas, trazendo o gerente junto (JOIN).
+        IQueryable<Conta> consulta = contexto.Contas.Include(conta => conta.Gerente);
 
         // Verifica se foi informado um texto de busca.
         if (!string.IsNullOrWhiteSpace(busca))
@@ -62,8 +62,10 @@ public class ContaRepository : IContaRepository
     // Busca uma conta pelo Id.
     public async Task<Conta?> BuscarPorIdAsync(int id)
     {
-        // Devolve a primeira conta com o Id informado, ou null.
-        return await contexto.Contas.FirstOrDefaultAsync(conta => conta.Id == id);
+        // Devolve a primeira conta com o Id informado (já com o gerente), ou null.
+        return await contexto.Contas
+            .Include(conta => conta.Gerente)
+            .FirstOrDefaultAsync(conta => conta.Id == id);
     }
 
     // Devolve o maior número de conta cadastrado.

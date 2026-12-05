@@ -1,6 +1,9 @@
 // Importa DateTime.
 using System;
 
+// Importa List, usada para guardar as contas do gerente.
+using System.Collections.Generic;
+
 // Define a entidade Usuario, que vira a tabela "Usuarios" no banco e é usada no login.
 public class Usuario
 {
@@ -21,4 +24,7 @@ public class Usuario
 
     // Guarda a data e hora em que o usuário foi cadastrado.
     public DateTime DataDeCadastro { get; set; }
+
+    // Guarda as contas pelas quais este usuário é o gerente responsável (lado "muitos" do relacionamento 1:N).
+    public List<Conta> Contas { get; set; } = new List<Conta>();
 }

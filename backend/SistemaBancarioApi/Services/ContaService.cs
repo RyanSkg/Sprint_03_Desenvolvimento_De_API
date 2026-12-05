@@ -16,11 +16,17 @@ public class ContaService : IContaService
     // Guarda o repositório de contas.
     private readonly IContaRepository repositorio;
 
-    // Método construtor: o ASP.NET Core entrega o repositório (injeção de dependência).
-    public ContaService(IContaRepository repositorio)
+    // Guarda o repositório de usuários, usado para buscar o gerente responsável.
+    private readonly IUsuarioRepository usuarioRepositorio;
+
+    // Método construtor: o ASP.NET Core entrega os repositórios (injeção de dependência).
+    public ContaService(IContaRepository repositorio, IUsuarioRepository usuarioRepositorio)
     {
-        // Guarda o repositório recebido.
+        // Guarda o repositório de contas.
         this.repositorio = repositorio;
+
+        // Guarda o repositório de usuários.
+        this.usuarioRepositorio = usuarioRepositorio;
     }
 
     // Lista as contas já convertidas para DTO.
@@ -43,11 +49,21 @@ public class ContaService : IContaService
         return resposta;
     }
 
-    // Abre uma conta nova.
-    public async Task<ContaResponseDto> AbrirAsync(ContaRequestDto dto)
+    // Abre uma conta nova, tendo como gerente responsável o usuário informado.
+    public async Task<ContaResponseDto> AbrirAsync(ContaRequestDto dto, int gerenteId)
     {
         // Confere a regra do limite de empréstimo.
         ValidarLimite(dto);
+
+        // Busca o gerente (o usuário logado que está abrindo a conta).
+        Usuario? gerente = await usuarioRepositorio.BuscarPorIdAsync(gerenteId);
+
+        // Verifica se o gerente não existe (ex.: usuário apagado depois de gerar o token).
+        if (gerente == null)
+        {
+            // Lança um erro avisando que o gerente não foi encontrado.
+            throw new RecursoNaoEncontradoException($"O gerente de Id {gerenteId} não foi encontrado!");
+        }
 
         // Gera o número da conta nova.
         int numeroConta = await GerarNumeroDaContaAsync();
@@ -60,7 +76,9 @@ public class ContaService : IContaService
             Tipo = dto.Tipo,
             Saldo = dto.Saldo,
             LimiteDeEmprestimo = dto.LimiteDeEmprestimo,
-            DataDeAbertura = DateTime.Now
+            DataDeAbertura = DateTime.Now,
+            GerenteId = gerente.Id,
+            Gerente = gerente
         };
 
         // Salva no banco.
@@ -170,6 +188,9 @@ public class ContaService : IContaService
     // Converte a entidade para o DTO de resposta.
     private static ContaResponseDto ConverterParaDto(Conta conta)
     {
+        // Pega o nome do gerente; se a navegação não veio carregada, deixa vazio.
+        string gerenteNome = conta.Gerente != null ? conta.Gerente.Nome : string.Empty;
+
         // Cria o DTO copiando os dados da entidade.
         return new ContaResponseDto
         {
@@ -179,7 +200,9 @@ public class ContaService : IContaService
             Tipo = conta.Tipo,
             Saldo = conta.Saldo,
             LimiteDeEmprestimo = conta.LimiteDeEmprestimo,
-            DataDeAbertura = conta.DataDeAbertura
+            DataDeAbertura = conta.DataDeAbertura,
+            GerenteId = conta.GerenteId,
+            GerenteNome = gerenteNome
         };
     }
 }

@@ -58,10 +58,10 @@ O endereço da API fica na primeira linha do `frontend/js/api.js` (`SERVIDOR_API
 
 ### Usuários de teste
 
-| Usuário | Perfil | E-mail | Senha |
-|---|---|---|---|
-| Gerente | Administrador | admin@banco.com | Admin123 |
-| Atendente | Comum (só consulta) | usuario@banco.com | Usuario123 |
+| Usuário | Função | Perfil | E-mail | Senha |
+|---|---|---|---|---|
+| Carlos Mendes | Gerente | Administrador | admin@banco.com | Admin123 |
+| Juliana Rocha | Atendente | Comum (só consulta) | usuario@banco.com | Usuario123 |
 
 ## Estrutura do projeto (Ação 1)
 
@@ -93,12 +93,22 @@ Front-end (porta 5500) / Swagger
 
 Cada camada só conhece a **interface** da camada de baixo (`IContaService`, `IContaRepository`...). As implementações são entregues pela injeção de dependência no `Program.cs` (`AddScoped`).
 
-## Entidades (Ação 2, Passo 4)
+## Entidades e relacionamento (Ação 2, Passo 4)
+
+```
+Usuario (gerente) 1 ────── N Conta        (Conta.GerenteId → Usuario.Id)
+```
+
+Cada conta tem um **gerente responsável**: o usuário logado que abriu a conta (o Id vem de dentro do token JWT). Um gerente pode ser responsável por várias contas.
 
 | Tabela | Colunas | Regras no banco |
 |---|---|---|
-| Contas | Id, NumeroConta, Titular, Tipo, Saldo, LimiteDeEmprestimo, DataDeAbertura | NumeroConta único; Saldo e Limite em `decimal(18,2)` |
 | Usuarios | Id, Nome, Email, SenhaHash, Perfil, DataDeCadastro | E-mail único; a senha fica só como hash |
+| Contas | Id, NumeroConta, Titular, Tipo, Saldo, LimiteDeEmprestimo, DataDeAbertura, GerenteId | NumeroConta único; Saldo e Limite em `decimal(18,2)`; GerenteId é chave estrangeira com `Restrict` (não dá para apagar um usuário que ainda é gerente de alguma conta) |
+
+**Migrations** (pasta `Migrations`):
+1. `CriacaoInicial`: cria as tabelas `Contas` e `Usuarios`.
+2. `RelacionamentoContaUsuario`: cria a coluna `GerenteId`, liga as contas que já existiam ao administrador e cria a chave estrangeira.
 
 ## Endpoints (Ação 2, Passo 5)
 
@@ -204,7 +214,7 @@ Fica na pasta `frontend`, separada da API. Como o front roda em outro endereço 
 | POST com titular vazio, tipo "Salário" e saldo -5 | 400 com a lista de erros | ok |
 | POST de conta corrente com limite 500 | 400 "Empréstimo só está disponível para conta empresarial..." | ok |
 | POST de conta empresarial sem limite | 400 "O limite de empréstimo precisa ser maior que zero..." | ok |
-| POST de conta corrente válida | 201, conta 1004 | ok |
+| POST de conta corrente válida | 201, conta 1004, com o gerente = usuário logado | ok |
 | PUT transformando a conta 1004 em empresarial | 200 | ok |
 | PUT na conta de Id 999 | 404 "A conta de Id 999 não foi encontrada!" | ok |
 | DELETE da conta 1001 (saldo R$ 1.500,00) | 409 "Não é possível encerrar a conta 1001..." | ok |

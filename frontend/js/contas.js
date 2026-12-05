@@ -76,7 +76,7 @@ function desenharTabela() {
 
     // Se não houver contas, mostra uma linha avisando.
     if (contas.length === 0) {
-        tabela.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">Nenhuma conta encontrada.</td></tr>';
+        tabela.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4">Nenhuma conta encontrada.</td></tr>';
         return;
     }
 
@@ -91,6 +91,7 @@ function desenharTabela() {
             <td class="d-none d-md-table-cell"><span class="badge ${coresDosTipos[c.tipo] || 'text-bg-secondary'}">${escaparHtml(c.tipo)}</span></td>
             <td class="text-end fw-semibold">${formatarMoeda(c.saldo)}</td>
             <td class="text-end d-none d-lg-table-cell">${c.tipo === 'Empresarial' ? formatarMoeda(c.limiteDeEmprestimo) : '<span class="text-muted">-</span>'}</td>
+            <td class="d-none d-lg-table-cell">${escaparHtml(c.gerenteNome)}</td>
             <td class="d-none d-lg-table-cell">${new Date(c.dataDeAbertura).toLocaleDateString('pt-BR')}</td>
             <td class="coluna-acoes text-end ${ehAdministrador() ? '' : 'd-none'}">
                 <button class="btn btn-sm btn-outline-primary" onclick="abrirEdicao(${c.id})" title="Editar"><i class="bi bi-pencil"></i></button>

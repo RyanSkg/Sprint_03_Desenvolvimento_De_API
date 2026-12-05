@@ -1,4 +1,4 @@
-// Importa DbContext, DbSet e ModelBuilder do Entity Framework Core.
+// Importa DbContext, DbSet, ModelBuilder e DeleteBehavior do Entity Framework Core.
 using Microsoft.EntityFrameworkCore;
 
 // Define o "contexto" do banco: a classe que liga as entidades do C# às tabelas do SQL Server.
@@ -44,6 +44,13 @@ public class AppDbContext : DbContext
 
             // Limite de empréstimo também em decimal(18,2).
             entidade.Property(conta => conta.LimiteDeEmprestimo).HasPrecision(18, 2);
+
+            // Relacionamento 1:N: um gerente (usuário) é responsável por muitas contas e cada conta tem um gerente.
+            entidade.HasOne(conta => conta.Gerente)
+                .WithMany(usuario => usuario.Contas)
+                .HasForeignKey(conta => conta.GerenteId)
+                // Restrict: o banco não deixa apagar um usuário que ainda é gerente de alguma conta.
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         // Configura a tabela de usuários.
