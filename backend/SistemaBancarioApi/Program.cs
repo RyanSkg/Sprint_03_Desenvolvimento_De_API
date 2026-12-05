@@ -37,7 +37,7 @@ using Microsoft.AspNetCore.Mvc.ModelBinding;
 // Importa UseSqlServer.
 using Microsoft.EntityFrameworkCore;
 
-// Importa GetConnectionString.
+// Importa GetConnectionString e Get (usado para ler a lista do CORS).
 using Microsoft.Extensions.Configuration;
 
 // Importa AddScoped, CreateScope e GetRequiredService.
@@ -131,6 +131,25 @@ builder.Services.AddControllers().ConfigureApiBehaviorOptions(opcoes =>
         // Devolve 400 Bad Request com a resposta.
         return new BadRequestObjectResult(resposta);
     };
+});
+
+// ---------------------------------------------------------------
+// CORS: liberação do front-end (Ação 4)
+// O front-end roda em outro endereço (ex.: Live Server na porta 5500), e o navegador
+// bloqueia chamadas entre endereços diferentes, a não ser que a API libere.
+// ---------------------------------------------------------------
+
+// Lê do appsettings.json os endereços do front-end que podem chamar a API.
+string[] origensPermitidas = builder.Configuration.GetSection("Cors:OrigensPermitidas").Get<string[]>() ?? new string[0];
+
+// Registra a política "Frontend": libera esses endereços, qualquer cabeçalho (inclusive o Authorization) e os verbos GET, POST, PUT e DELETE.
+builder.Services.AddCors(opcoes =>
+{
+    // Cria a política com as regras acima.
+    opcoes.AddPolicy("Frontend", politica => politica
+        .WithOrigins(origensPermitidas)
+        .AllowAnyHeader()
+        .WithMethods("GET", "POST", "PUT", "DELETE"));
 });
 
 // ---------------------------------------------------------------
@@ -267,7 +286,10 @@ using (IServiceScope escopo = app.Services.CreateScope())
 // Pipeline (a ordem importa: cada requisição passa por estes passos de cima para baixo)
 // ---------------------------------------------------------------
 
-// Transforma as exceções em respostas HTTP padronizadas; fica primeiro para pegar erro de qualquer lugar.
+// Libera o front-end (que roda em outro endereço) para chamar a API; fica primeiro para valer até nas respostas de erro.
+app.UseCors("Frontend");
+
+// Transforma as exceções em respostas HTTP padronizadas; fica antes do resto para pegar erro de qualquer lugar.
 app.UseMiddleware<TratamentoDeErrosMiddleware>();
 
 // Verifica se está rodando em ambiente de desenvolvimento.
@@ -286,12 +308,6 @@ if (app.Environment.IsDevelopment())
         opcoes.DocumentTitle = "Swagger - Sistema Bancário";
     });
 }
-
-// Faz a raiz "/" abrir o index.html da pasta wwwroot (a interface web).
-app.UseDefaultFiles();
-
-// Libera os arquivos da pasta wwwroot (HTML, CSS e JavaScript da interface web).
-app.UseStaticFiles();
 
 // Lê o token de cada requisição e descobre quem é o usuário.
 app.UseAuthentication();

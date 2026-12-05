@@ -1,7 +1,11 @@
 // Arquivo com as funções usadas por todas as páginas: chamadas à API, sessão do usuário e mensagens na tela.
 
-// Endereço base da API; como a interface é servida pela própria API, basta o caminho.
-const API_URL = '/api';
+// Endereço do back-end. O front-end roda separado (ex.: Live Server na porta 5500),
+// então precisa do endereço completo da API. Troque aqui se a API rodar em outra porta.
+const SERVIDOR_API = 'http://localhost:5080';
+
+// Endereço base dos endpoints da API.
+const API_URL = SERVIDOR_API + '/api';
 
 // Pega o token JWT guardado no navegador.
 function obterToken() {
@@ -75,8 +79,13 @@ async function requisicao(metodo, caminho, corpo) {
         opcoes.body = JSON.stringify(corpo);
     }
 
-    // Envia a requisição e espera a resposta.
-    const resposta = await fetch(API_URL + caminho, opcoes);
+    // Envia a requisição e espera a resposta (se a API estiver desligada, o fetch lança erro).
+    let resposta;
+    try {
+        resposta = await fetch(API_URL + caminho, opcoes);
+    } catch {
+        throw new Error('Não foi possível conectar à API em ' + SERVIDOR_API + '. Verifique se o back-end está rodando.');
+    }
 
     // Se o token expirou durante o uso, encerra a sessão.
     if (resposta.status === 401 && token) {
@@ -148,12 +157,17 @@ async function fazerLogin(email, senha) {
     formulario.append('username', email);
     formulario.append('password', senha);
 
-    // Envia para POST /api/auth/token.
-    const resposta = await fetch(API_URL + '/auth/token', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: formulario
-    });
+    // Envia para POST /api/auth/token (se a API estiver desligada, o fetch lança erro).
+    let resposta;
+    try {
+        resposta = await fetch(API_URL + '/auth/token', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: formulario
+        });
+    } catch {
+        throw new Error('Não foi possível conectar à API em ' + SERVIDOR_API + '. Verifique se o back-end está rodando.');
+    }
 
     // Lê o corpo da resposta.
     const json = await resposta.json();
@@ -193,7 +207,7 @@ function montarNavbar(paginaAtiva) {
                 <div class="collapse navbar-collapse" id="menu">
                     <ul class="navbar-nav me-auto">
                         <li class="nav-item"><a class="nav-link ${paginaAtiva === 'contas' ? 'active' : ''}" href="contas.html">Contas</a></li>
-                        <li class="nav-item"><a class="nav-link" href="/swagger" target="_blank">Swagger</a></li>
+                        <li class="nav-item"><a class="nav-link" href="${SERVIDOR_API}/swagger" target="_blank">Swagger</a></li>
                     </ul>
                     <div class="d-flex align-items-center gap-2 text-white">
                         <span class="small"><i class="bi bi-person-circle"></i> ${escaparHtml(usuario ? usuario.nome : '')}</span>

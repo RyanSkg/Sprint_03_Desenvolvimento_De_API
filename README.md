@@ -2,6 +2,14 @@
 
 Continuação do Sistema Bancário da Sprint 1, agora como uma API REST em ASP.NET Core (.NET 10), com banco SQL Server via Entity Framework Core, autenticação JWT, autorização por perfil, documentação com Swagger e uma interface web em Bootstrap que consome a API.
 
+O projeto é dividido em duas partes independentes:
+
+```
+Sprint_03_Desenvolvimento_De_API/
+├── backend/     API REST em ASP.NET Core (abre no Visual Studio pelo SistemaBancarioApi.sln)
+└── frontend/    interface web em HTML, CSS (Bootstrap) e JavaScript
+```
+
 ## Problema escolhido
 
 Um banco precisa gerenciar as contas dos seus clientes. Toda conta tem número, titular, tipo e saldo:
@@ -14,19 +22,19 @@ Qualquer usuário logado pode consultar as contas, mas só o **Gerente** (perfil
 
 ## Como rodar
 
-**Pré-requisitos:** Visual Studio 2022 (ou VS Code) com o SDK do .NET 10 e o SQL Server LocalDB (vem junto com o Visual Studio).
+**Pré-requisitos:** Visual Studio 2022 com o SDK do .NET 10 e o SQL Server LocalDB (vem junto com o Visual Studio), e o VS Code com a extensão **Live Server**.
 
-1. Abra o arquivo `SistemaBancarioApi.sln` no Visual Studio.
+### 1. Back-end (API)
+
+1. Abra o arquivo `backend/SistemaBancarioApi.sln` no Visual Studio.
 2. Aperte **F5**. Ou rode pelo terminal:
 
 ```
-cd SistemaBancarioApi
+cd backend/SistemaBancarioApi
 dotnet run
 ```
 
-3. Acesse:
-   - Interface web: http://localhost:5080
-   - Swagger: http://localhost:5080/swagger
+3. A API sobe em http://localhost:5080 e o navegador abre o Swagger (http://localhost:5080/swagger).
 
 Na primeira execução, a API aplica as migrations sozinha (cria o banco `SistemaBancarioDb`) e cadastra os dados iniciais: os dois usuários abaixo e as mesmas contas da Sprint 1 (Ana Souza, Bruno Lima e Padaria Pão Quente). Se preferir aplicar as migrations na mão:
 
@@ -38,6 +46,16 @@ dotnet ef database update
 
 Para usar outro SQL Server, troque a `ConexaoPadrao` no `appsettings.json`.
 
+### 2. Front-end (interface web)
+
+Com a API rodando:
+
+1. Abra a pasta `frontend` no VS Code.
+2. Clique com o botão direito no `index.html` e escolha **Open with Live Server**.
+3. A interface abre em http://127.0.0.1:5500.
+
+O endereço da API fica na primeira linha do `frontend/js/api.js` (`SERVIDOR_API`). Se a API rodar em outra porta, troque lá.
+
 ### Usuários de teste
 
 | Usuário | Perfil | E-mail | Senha |
@@ -48,7 +66,7 @@ Para usar outro SQL Server, troque a `ConexaoPadrao` no `appsettings.json`.
 ## Estrutura do projeto (Ação 1)
 
 ```
-SistemaBancarioApi/
+backend/SistemaBancarioApi/
 ├── Controllers/        ContasController (CRUD) e AuthController (token)
 ├── DTOs/               dados que entram e saem da API (com as validações)
 ├── Services/           regras de negócio
@@ -60,15 +78,14 @@ SistemaBancarioApi/
 ├── Migrations/         migration CriacaoInicial
 ├── Exceptions/         exceções próprias do sistema
 ├── Middlewares/        tratamento de erros centralizado
-├── Validations/        validações customizadas
-└── wwwroot/            interface web (HTML, CSS e JavaScript)
+└── Validations/        validações customizadas
 ```
 
 Fluxo de uma requisição:
 
 ```
-Interface web / Swagger
-        │  HTTP + JSON (token JWT no cabeçalho)
+Front-end (porta 5500) / Swagger
+        │  HTTP + JSON (token JWT no cabeçalho), liberado pelo CORS
         ▼
    Controller  ──►  Service  ──►  Repository  ──►  AppDbContext  ──►  SQL Server
    (HTTP)          (regras)       (consultas)      (EF Core)
@@ -164,7 +181,7 @@ Para testar o 403, clique em **Logout** e entre com `usuario@banco.com` / `Usuar
 
 ## Interface web (Ação 4)
 
-Fica na pasta `wwwroot` e é servida pela própria API (não precisa de CORS).
+Fica na pasta `frontend`, separada da API. Como o front roda em outro endereço (porta 5500), a API libera esse endereço com uma política de **CORS** no `Program.cs`. Os endereços permitidos ficam no `appsettings.json`, em `Cors:OrigensPermitidas`.
 
 - **index.html:** tela de login.
 - **contas.html:** cartões de resumo (quantidade e saldo total), tabela dinâmica com busca por titular/número e filtro por tipo, formulário (modal) de abertura e edição e confirmação de encerramento. O campo de limite só aparece para conta empresarial.
