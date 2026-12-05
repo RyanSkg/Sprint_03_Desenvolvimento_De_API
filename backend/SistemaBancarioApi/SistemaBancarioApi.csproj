@@ -40,6 +40,12 @@
 
     <!-- Swagger: gera a documentação e a tela de testes dos endpoints (Ação 3, Passo 10). -->
     <PackageReference Include="Swashbuckle.AspNetCore" Version="10.0.0" />
+
+    <!-- Versão mais nova do Microsoft.OpenApi, a biblioteca que o Swagger usa para montar a documentação. -->
+    <PackageReference Include="Microsoft.OpenApi" Version="2.7.5" />
+
+    <!-- Força a versão corrigida da linha .NET 10 deste pacote (usado pelo SQL Server), que tinha vulnerabilidades até a 10.0.12. -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />
   </ItemGroup>
 
 </Project>

@@ -228,12 +228,11 @@ builder.Services.AddEndpointsApiExplorer();
 // Configura a documentação do Swagger.
 builder.Services.AddSwaggerGen(opcoes =>
 {
-    // Define título, versão e descrição da documentação.
+    // Define o título e a versão da documentação.
     opcoes.SwaggerDoc("v1", new OpenApiInfo
     {
         Title = "API do Sistema Bancário",
-        Version = "v1",
-        Description = "API REST do Desafio Sprint 3 (Back-end): CRUD de contas bancárias com autenticação JWT e controle de acesso por perfil. Clique em \"Authorize\" e entre com admin@banco.com / Admin123."
+        Version = "v1"
     });
 
     // Monta o caminho do XML gerado com os comentários /// dos controllers.
